@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:xlist/gen/index.dart';
 import 'package:xlist/common/index.dart';
@@ -44,13 +43,20 @@ class ServerPage extends GetView<ServerController> {
             // 重置首页信息
             final _homepageController = Get.find<HomepageController>();
             _homepageController.serverId.value = result.id!;
-            await _homepageController.resetUserToken(result);
-            _homepageController.getObjectList();
+            await _homepageController.loadServer(
+              result,
+              forceToken: true,
+              refreshRoot: true,
+            );
 
             // 重置设置页面信息
             final _settingController = Get.find<SettingController>();
             _settingController.serverId.value = result.id!;
             _settingController.serverInfo.value = result;
+            _settingController.defaultMountPath.value =
+                Get.find<PreferencesStorage>().getDefaultMountPath(result.id!);
+            _settingController.currentMountPath.value =
+                _homepageController.currentMountPath.value;
 
             // 重置服务器信息
             controller.serverId.value = result.id!;
@@ -95,7 +101,7 @@ class ServerPage extends GetView<ServerController> {
               children: [
                 SizedBox(width: CommonUtils.isPad ? 20 : 50.w),
                 Icon(
-                  FontAwesomeIcons.server,
+                  Icons.storage_outlined,
                   size: CommonUtils.navIconSize,
                   color: server.id == controller.serverId.value
                       ? Get.theme.primaryColor

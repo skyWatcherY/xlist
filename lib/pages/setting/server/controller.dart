@@ -64,16 +64,19 @@ class ServerController extends GetxController {
       _homepageController.serverId.value = server.id!;
 
       // 用户信息
-      final userInfo =
-          await _homepageController.resetUserToken(server, force: true);
+      await _homepageController.loadServer(server, forceToken: true, refreshRoot: true);
+      final userInfo = _homepageController.userInfo.value;
       if (userInfo.id == null) throw 'toast_get_user_info_fail'.tr;
 
-      _homepageController.getObjectList();
       Get.until((route) => Get.currentRoute == Routes.HOMEPAGE);
 
       // 重置设置页面信息
       _settingController.serverId.value = server.id!;
       _settingController.serverInfo.value = server;
+      _settingController.defaultMountPath.value =
+          Get.find<PreferencesStorage>().getDefaultMountPath(server.id!);
+      _settingController.currentMountPath.value =
+          _homepageController.currentMountPath.value;
 
       SmartDialog.dismiss();
       SmartDialog.showToast('toast_switch_success'.tr);
@@ -104,6 +107,7 @@ class ServerController extends GetxController {
     await DatabaseService.to.database.progressDao.deleteProgressByServerId(id);
     await DatabaseService.to.database.passwordManagerDao
         .deletePasswordManagerByServerId(id);
+    Get.find<PreferencesStorage>().clearDefaultMountPath(id);
 
     // 删除本地数据
     if (serverId.value == id) {
@@ -119,6 +123,8 @@ class ServerController extends GetxController {
       _homepageController.serverId.value = 0;
       _homepageController.userInfo.value = UserModel();
       _homepageController.objects.clear();
+      _homepageController.rootObjects.clear();
+      _homepageController.currentMountPath.value = '/';
     }
 
     // 设置页面
@@ -126,6 +132,8 @@ class ServerController extends GetxController {
       _settingController.serverId.value = 0;
       _settingController.serverInfo.value =
           ServerEntity(url: '', type: 0, username: '', password: '');
+      _settingController.defaultMountPath.value = '/';
+      _settingController.currentMountPath.value = '/';
     }
 
     getServerList();

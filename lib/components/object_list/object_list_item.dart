@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:xlist/gen/index.dart';
 import 'package:xlist/helper/index.dart';
@@ -14,11 +15,13 @@ import 'package:xlist/constants/index.dart';
 class ObjectListItem extends StatefulWidget {
   final ObjectModel object;
   final bool isShowPreview;
+  final String parentPath;
 
   const ObjectListItem({
     Key? key,
     required this.object,
     required this.isShowPreview,
+    required this.parentPath,
   }) : super(key: key);
 
   @override
@@ -28,9 +31,52 @@ class ObjectListItem extends StatefulWidget {
 class _ObjectListItemState extends State<ObjectListItem>
     with AutomaticKeepAliveClientMixin {
   ObjectModel get object => widget.object;
+  bool get _isRootMountFolder =>
+      widget.parentPath == '/' && object.isDir == true;
+
+  Widget _buildMountLogo(String assetPath) {
+    final logoSize = CommonUtils.isPad ? 48.0 : 96.sp;
+    return Container(
+      width: logoSize,
+      height: logoSize,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: assetPath.endsWith('.svg')
+            ? SvgPicture.asset(
+                assetPath,
+                width: logoSize,
+                height: logoSize,
+                fit: BoxFit.cover,
+              )
+            : Image.asset(
+                assetPath,
+                width: logoSize,
+                height: logoSize,
+                fit: BoxFit.cover,
+              ),
+      ),
+    );
+  }
 
   /// 构建图标
   Widget _buildIcon() {
+    if (_isRootMountFolder) {
+      return FutureBuilder<String?>(
+        future: MountLogoHelper.resolveAssetPath(
+          mountPath: '/${object.name ?? ''}/',
+          provider: object.provider,
+          isDarkMode: Get.isDarkMode,
+        ),
+        builder: (context, snapshot) {
+          final assetPath = snapshot.data;
+          if (assetPath != null) {
+            return _buildMountLogo(assetPath);
+          }
+          return _buildDefaultIcon();
+        },
+      );
+    }
+
     if (widget.isShowPreview &&
         object.thumb != null &&
         object.thumb!.isNotEmpty) {
@@ -38,10 +84,10 @@ class _ObjectListItemState extends State<ObjectListItem>
         alignment: Alignment.center,
         children: [
           Container(
-            width: CommonUtils.isPad ? 60 : 130.sp,
-            height: CommonUtils.isPad ? 60 : 130.sp,
+            width: CommonUtils.isPad ? 48 : 96.sp,
+            height: CommonUtils.isPad ? 48 : 96.sp,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(15.r),
+              borderRadius: BorderRadius.circular(12.r),
               child: CachedNetworkImage(
                 imageUrl: object.thumb!,
                 fit: BoxFit.cover,
@@ -60,8 +106,8 @@ class _ObjectListItemState extends State<ObjectListItem>
                     padding: EdgeInsets.all(2.r),
                     child: Icon(
                       CupertinoIcons.video_camera_solid,
-                      size: CommonUtils.isPad ? 20 : 35.sp,
-                      color: Colors.white.withOpacity(0.8),
+                      size: CommonUtils.isPad ? 16 : 26.sp,
+                      color: Colors.white.withValues(alpha: 0.8),
                     ),
                   ),
                 )
@@ -70,10 +116,18 @@ class _ObjectListItemState extends State<ObjectListItem>
       );
     }
 
+    return _buildDefaultIcon();
+  }
+
+  Widget _buildDefaultIcon() {
+    final visualKey =
+        FileType.getVisualKey(object.type ?? 0, object.name ?? '');
     return Icon(
       FileType.getIcon(object.type ?? 0, object.name ?? ''),
-      size: CommonUtils.isPad ? 60 : 130.sp,
-      color: Get.theme.primaryColor,
+      size: CommonUtils.isPad ? 48 : 96.sp,
+      color: visualKey == 'folder'
+          ? CommonUtils.folderColor
+          : Get.theme.primaryColor,
     );
   }
 

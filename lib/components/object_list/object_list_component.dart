@@ -136,6 +136,7 @@ class _ObjectListComponentState extends State<ObjectListComponent> {
                   ObjectListItem(
                     object: objects[index],
                     isShowPreview: widget.isShowPreview,
+                    parentPath: path,
                   ),
                   Container(
                     padding: EdgeInsets.only(top: CommonUtils.isPad ? 0 : 20.r),

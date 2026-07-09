@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:fijkplayer/fijkplayer.dart';
 import 'package:audio_service/audio_service.dart';
-import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 import 'package:xlist/models/index.dart';
@@ -261,24 +260,25 @@ class AudioPlayerController extends GetxController
   }
 
   /// 定时关闭
-  void timedShutdown() async {
+  void timedShutdown(Rect position) async {
     final _hasTimer = timerDuration.value.inSeconds > 0;
-    final value = await showModalActionSheet(
-      context: Get.overlayContext!,
+    final value = await PullDownMenuHelper.show<int>(
+      position: position,
       title:
           '定时关闭${_hasTimer ? '(剩余${timerDuration.value.inMinutes + 1}分钟)' : ''}',
       actions: [
-        SheetAction(label: '5分钟', key: 5),
-        SheetAction(label: '10分钟', key: 10),
-        SheetAction(label: '15分钟', key: 15),
-        SheetAction(label: '30分钟', key: 30),
-        SheetAction(label: '60分钟', key: 60),
-        ...[
-          if (_hasTimer)
-            SheetAction(label: '关闭定时', key: 0, isDestructiveAction: true)
-        ].whereType<SheetAction>().toList(),
+        PullDownMenuAction(title: '5分钟', value: 5),
+        PullDownMenuAction(title: '10分钟', value: 10),
+        PullDownMenuAction(title: '15分钟', value: 15),
+        PullDownMenuAction(title: '30分钟', value: 30),
+        PullDownMenuAction(title: '60分钟', value: 60),
+        if (_hasTimer)
+          PullDownMenuAction(
+            title: '关闭定时',
+            value: 0,
+            isDestructive: true,
+          ),
       ],
-      cancelLabel: 'cancel'.tr,
     );
     if (value == null) return;
 
@@ -304,21 +304,43 @@ class AudioPlayerController extends GetxController
   }
 
   /// 切换播放速度
-  void changeSpeed() async {
-    final value = await showModalActionSheet(
-      context: Get.overlayContext!,
+  void changeSpeed(Rect position) async {
+    final currentSpeed = player.value.speed;
+    final value = await PullDownMenuHelper.show<double>(
+      position: position,
       title: 'play_speed'.tr,
-      materialConfiguration: MaterialModalActionSheetConfiguration(),
       actions: [
-        SheetAction(label: '2.0X', key: 2.0),
-        SheetAction(label: '1.8X', key: 1.8),
-        SheetAction(label: '1.5X', key: 1.5),
-        SheetAction(label: '1.2X', key: 1.2),
-        SheetAction(label: '1.0X', key: 1.0),
-        SheetAction(label: '0.5X', key: 0.5),
-        SheetAction(label: '恢复默认', key: 1.0),
+        PullDownMenuAction(
+          title: '2.0X',
+          value: 2.0,
+          selected: currentSpeed == 2.0,
+        ),
+        PullDownMenuAction(
+          title: '1.8X',
+          value: 1.8,
+          selected: currentSpeed == 1.8,
+        ),
+        PullDownMenuAction(
+          title: '1.5X',
+          value: 1.5,
+          selected: currentSpeed == 1.5,
+        ),
+        PullDownMenuAction(
+          title: '1.2X',
+          value: 1.2,
+          selected: currentSpeed == 1.2,
+        ),
+        PullDownMenuAction(
+          title: '1.0X',
+          value: 1.0,
+          selected: currentSpeed == 1.0,
+        ),
+        PullDownMenuAction(
+          title: '0.5X',
+          value: 0.5,
+          selected: currentSpeed == 0.5,
+        ),
       ],
-      cancelLabel: 'cancel'.tr,
     );
     if (value == null) return;
     player.setSpeed(value);

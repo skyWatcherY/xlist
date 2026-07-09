@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
@@ -37,14 +39,18 @@ class AboutPage extends GetView<AboutController> {
         color: Get.theme.primaryColor,
       ),
       leadingToTitle: 5,
-      additionalInfo: Container(
-        width: 500.w,
-        alignment: Alignment.centerRight,
-        child: Text(
-          additionalInfo,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Get.textTheme.bodyLarge?.copyWith(color: Colors.grey),
+      additionalInfo: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: CommonUtils.isPad ? 220 : 220.w,
+        ),
+        child: Container(
+          alignment: Alignment.centerRight,
+          child: Text(
+            additionalInfo,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Get.textTheme.bodyLarge?.copyWith(color: Colors.grey),
+          ),
         ),
       ),
       trailing: trailing,
@@ -87,8 +93,8 @@ class AboutPage extends GetView<AboutController> {
 
   /// 版权信息
   Widget _buildCopyRight() {
-    return Container(
-      padding: EdgeInsets.only(bottom: 30),
+    return Padding(
+      padding: EdgeInsets.only(top: 24.h, bottom: 24.h),
       child: Column(children: [
         Text(
           '© 2023 xlist.io',
@@ -100,6 +106,49 @@ class AboutPage extends GetView<AboutController> {
     );
   }
 
+  Widget _buildBody(BuildContext context, Orientation orientation) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isPortrait = orientation == Orientation.portrait;
+        final horizontalPadding = CommonUtils.isPad ? 24.0 : 16.0;
+        final logoWidth = isPortrait
+            ? (CommonUtils.isPad
+                ? 240.0
+                : min(constraints.maxWidth * 0.6, 220.0))
+            : (CommonUtils.isPad
+                ? 180.0
+                : min(constraints.maxWidth * 0.36, 160.0));
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      SizedBox(height: isPortrait ? 28.h : 16.h),
+                      Center(
+                        child: Assets.common.logoTransparent
+                            .image(width: logoWidth),
+                      ),
+                      SizedBox(height: isPortrait ? 20.h : 12.h),
+                      _buildInfo(),
+                    ],
+                  ),
+                  _buildCopyRight(),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
@@ -107,30 +156,7 @@ class AboutPage extends GetView<AboutController> {
       backgroundColor: CommonUtils.backgroundColor,
       child: OrientationBuilder(
         builder: (context, orientation) {
-          if (orientation == Orientation.portrait) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(height: 100.h),
-                Center(
-                    child: Assets.common.logoTransparent.image(width: 600.w)),
-                _buildInfo(),
-                Expanded(child: Container()),
-                Obx(() => _buildCopyRight()),
-              ],
-            );
-          } else {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Center(
-                    child: Assets.common.logoTransparent.image(width: 300.w)),
-                _buildInfo(),
-                Expanded(child: Container()),
-                Obx(() => _buildCopyRight()),
-              ],
-            );
-          }
+          return _buildBody(context, orientation);
         },
       ),
     );

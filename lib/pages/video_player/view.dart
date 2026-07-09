@@ -21,7 +21,7 @@ class VideoPlayerPage extends GetView<VideoPlayerController> {
   const VideoPlayerPage({Key? key}) : super(key: key);
 
   /// 构建下拉按钮
-  Widget _buildPullDownButton() {
+  Widget _buildPullDownButton(GlobalKey buttonKey) {
     List<PullDownMenuEntry> items = [];
 
     // 收藏
@@ -35,7 +35,10 @@ class VideoPlayerPage extends GetView<VideoPlayerController> {
         controller.timedTextTracks.isNotEmpty) {
       items.add(PullDownMenuItem(
         title: 'video_switch_subtitle'.tr,
-        onTap: () => controller.changeSubtitle(),
+        tapHandler: PullDownMenuItem.delayedTapHandler,
+        onTap: () => controller.changeSubtitle(
+          position: PullDownMenuHelper.rectFromKey(buttonKey),
+        ),
       ));
     }
 
@@ -44,7 +47,10 @@ class VideoPlayerPage extends GetView<VideoPlayerController> {
         controller.audioTracks.length > 1) {
       items.add(PullDownMenuItem(
         title: 'video_switch_audio'.tr,
-        onTap: () => controller.changeAudioTrack(),
+        tapHandler: PullDownMenuItem.delayedTapHandler,
+        onTap: () => controller.changeAudioTrack(
+          position: PullDownMenuHelper.rectFromKey(buttonKey),
+        ),
       ));
     }
 
@@ -62,6 +68,7 @@ class VideoPlayerPage extends GetView<VideoPlayerController> {
     return PullDownButton(
       itemBuilder: (context) => items,
       buttonBuilder: (context, showMenu) => CupertinoButton(
+        key: buttonKey,
         onPressed: showMenu,
         padding: EdgeInsets.zero,
         alignment: Alignment.centerRight,
@@ -75,6 +82,8 @@ class VideoPlayerPage extends GetView<VideoPlayerController> {
 
   // NavigationBar
   CupertinoNavigationBar _buildNavigationBar() {
+    final moreButtonKey = GlobalKey();
+
     return CupertinoNavigationBar(
       backgroundColor: Get.theme.scaffoldBackgroundColor,
       border: Border.all(width: 0, color: Colors.transparent),
@@ -86,7 +95,7 @@ class VideoPlayerPage extends GetView<VideoPlayerController> {
           overflow: TextOverflow.ellipsis,
         ),
       ),
-      trailing: Obx(() => _buildPullDownButton()),
+      trailing: Obx(() => _buildPullDownButton(moreButtonKey)),
     );
   }
 

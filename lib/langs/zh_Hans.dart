@@ -136,6 +136,9 @@ const Map<String, String> zh_Hans = {
   'detail_dialog_password_hint': '密码',
 
   'setting_theme': '个性化',
+  'setting_layout': '默认显示方案',
+  'setting_default_mount': '默认网盘',
+  'setting_current_mount': '当前网盘',
   'setting_autoplay': '自动播放',
   'setting_hardware': '硬件解码',
   'setting_preview_image': '预览图',
@@ -158,6 +161,7 @@ const Map<String, String> zh_Hans = {
   'setting_favorite_description': '左滑可以删除收藏',
   'setting_server_new': '新建',
   'setting_server_title': '左滑可以切换和删除服务器',
+  'mount_root': '根目录',
   'setting_upgrade': '了解更多',
   'setting_upgraded': '已升级',
   'setting_premium_buy': '立即购买',

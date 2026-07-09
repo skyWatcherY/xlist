@@ -12,6 +12,8 @@ import 'package:xlist/pages/homepage/index.dart';
 import 'package:xlist/database/entity/index.dart';
 
 class DetailController extends GetxController {
+  static const int _pageSize = 100;
+  static const double _prefetchOffset = 480;
   final userInfo = UserModel().obs; // 用户信息
   final objects = <ObjectModel>[].obs; // Object 数据
   final isFirstLoading = true.obs; // 是否是第一次加载
@@ -35,10 +37,15 @@ class DetailController extends GetxController {
 
   // 目录密码
   String password = '';
+  int _currentPage = 1;
+  int _totalCount = 0;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
 
   @override
   void onInit() async {
     super.onInit();
+    scrollController.addListener(_handleScroll);
 
     // 获取目录密码
     final passwordManager = await DatabaseService.to.database.passwordManagerDao
@@ -61,12 +68,22 @@ class DetailController extends GetxController {
   }
 
   /// 获取对象列表
-  Future<void> getObjectList({bool refresh = false}) async {
+  Future<void> getObjectList({
+    bool refresh = false,
+    bool loadMore = false,
+  }) async {
+    if (loadMore) {
+      if (_isLoadingMore || !_hasMore) return;
+      _isLoadingMore = true;
+    }
+
     try {
       final response = await ObjectRepository.getList(
         path: '${path}${name}',
+        page: loadMore ? _currentPage + 1 : 1,
+        pageSize: _pageSize,
         password: password,
-        refresh: refresh,
+        refresh: !loadMore && refresh,
       );
 
       // 未登录, 强制刷新 token
@@ -110,21 +127,70 @@ class DetailController extends GetxController {
         return;
       }
 
+      if (response['code'] != 200) {
+        throw Exception(response['message']);
+      }
+
       // 格式化数据
       final data = FsListModel.fromJson(response['data']);
+      final pageItems = data.content ?? <ObjectModel>[];
+      final mergedItems = loadMore
+          ? <ObjectModel>[...objects, ...pageItems]
+          : <ObjectModel>[...pageItems];
 
       // 排序
-      final _list =
-          CommonUtils.sortObjectList(data.content ?? [], sortType.value);
+      final list = CommonUtils.sortObjectList(mergedItems, sortType.value);
+      _currentPage = loadMore ? _currentPage + 1 : 1;
+      _totalCount = data.total ?? list.length;
+      _hasMore = list.length < _totalCount && pageItems.isNotEmpty;
 
       objects.clear(); // 清空数据
-      objects.addAll(_list);
+      objects.addAll(list);
       objects.refresh(); // 刷新数据
-    } catch (e) {}
+      if (loadMore) {
+        easyRefreshController.finishLoad(
+          _hasMore ? IndicatorResult.success : IndicatorResult.noMore,
+        );
+      } else {
+        easyRefreshController.resetFooter();
+        _schedulePrefetchIfNeeded();
+      }
+    } catch (e) {
+      if (loadMore) {
+        easyRefreshController.finishLoad(IndicatorResult.fail);
+      }
+    } finally {
+      if (loadMore) {
+        _isLoadingMore = false;
+      }
+    }
+  }
+
+  Future<void> loadNextPage() async {
+    await getObjectList(loadMore: true);
+  }
+
+  void _handleScroll() {
+    if (!scrollController.hasClients || !_hasMore || _isLoadingMore) return;
+    final position = scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - _prefetchOffset) {
+      getObjectList(loadMore: true);
+    }
+  }
+
+  void _schedulePrefetchIfNeeded() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!scrollController.hasClients || !_hasMore || _isLoadingMore) return;
+      if (scrollController.position.maxScrollExtent <= 0) {
+        getObjectList(loadMore: true);
+      }
+    });
   }
 
   @override
   void onClose() {
+    scrollController.removeListener(_handleScroll);
+    scrollController.dispose();
     super.onClose();
 
     // 解绑进度监听

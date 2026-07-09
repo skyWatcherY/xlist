@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:xlist/gen/index.dart';
 import 'package:xlist/common/index.dart';
@@ -35,8 +36,8 @@ class FavoritePage extends GetView<FavoriteController> {
   /// [type] 文件类型
   /// [name] 文件名
   Widget _buildIcon(int type, String name) {
-    return Icon(
-      FileType.getIcon(type, name),
+    return FaIcon(
+      FileType.getFaIcon(type, name),
       size: CommonUtils.isPad ? 60 : 130.sp,
       color: Get.theme.primaryColor,
     );

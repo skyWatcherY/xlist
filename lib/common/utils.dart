@@ -1,9 +1,7 @@
-import 'dart:ui';
 import 'dart:math';
 
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
-import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:vivysub_utils/vivysub_utils.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -60,8 +58,48 @@ class CommonUtils {
 
   /// 获取背景颜色
   static Color get backgroundColor => Get.isDarkMode
-      ? Color.fromARGB(255, 18, 18, 18)
-      : Color.fromARGB(255, 242, 242, 247);
+      ? const Color(0xFF111317)
+      : const Color.fromARGB(255, 242, 242, 247);
+
+  /// 文件夹主题色
+  static Color get folderColor =>
+      Get.isDarkMode ? const Color(0xFF8FA8C2) : const Color(0xFFE0A100);
+
+  /// 下拉菜单宽度
+  static double pullDownMenuWidth(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final shortestSide = MediaQuery.of(context).size.shortestSide;
+
+    if (shortestSide >= 900) return 320;
+    if (shortestSide >= 700) return 288;
+    if (shortestSide >= 600) return 260;
+    if (screenWidth >= 430) return 220;
+    return 196;
+  }
+
+  /// 下拉菜单无障碍宽度
+  static double pullDownMenuAccessibilityWidth(BuildContext context) {
+    final width = pullDownMenuWidth(context);
+    return min(width + 44, 360);
+  }
+
+  /// 首页右上角操作菜单宽度
+  static double actionMenuWidth(BuildContext context) {
+    final shortestSide = MediaQuery.of(context).size.shortestSide;
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    if (shortestSide >= 900) return 248;
+    if (shortestSide >= 700) return 220;
+    if (shortestSide >= 600) return 204;
+    if (screenWidth >= 430) return 196;
+    return 184;
+  }
+
+  /// 首页右上角操作菜单无障碍宽度
+  static double actionMenuAccessibilityWidth(BuildContext context) {
+    final width = actionMenuWidth(context);
+    return min(width + 44, 320);
+  }
 
   /// 获取导航栏 icon 大小
   static double get navIconSize => isPad ? 25 : 70.sp;
@@ -70,6 +108,23 @@ class CommonUtils {
   static bool get isPad =>
       DeviceInfoService.to.isIpad ||
       MediaQuery.of(Get.context!).size.shortestSide >= 600;
+
+  /// 是否为横屏
+  static bool get isLandscape =>
+      MediaQuery.of(Get.context!).orientation == Orientation.landscape;
+
+  /// 根据宽度按断点控制网格列数
+  static int gridColumnCount(double availableWidth) {
+    final safeWidth = max(availableWidth, 0.0);
+    if (isPad) {
+      final cols = (safeWidth / 104).floor();
+      return cols.clamp(5, 9);
+    }
+    if (safeWidth >= 1100) return 5;
+    if (safeWidth >= 840) return 4;
+    if (safeWidth >= 320) return 3;
+    return 2;
+  }
 
   /// 获取导航栏返回按钮
   static Widget get backButton => CupertinoButton(
@@ -94,7 +149,7 @@ class CommonUtils {
     final serverUrl = Get.find<UserStorage>().serverUrl.val;
 
     // encode path
-    '${basePath}${path}${object.name}'.split('/').forEach((v) {
+    '$basePath$path${object.name}'.split('/').forEach((v) {
       if (v.isNotEmpty) encodePath += '/${Uri.encodeComponent(v)}';
     });
 
@@ -103,7 +158,7 @@ class CommonUtils {
         ? '?sign=${object.sign}'
         : '';
 
-    return '${serverUrl}/d${encodePath}${sign}';
+    return '$serverUrl/d$encodePath$sign';
   }
 
   /// 排序对象列表

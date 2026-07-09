@@ -6,7 +6,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:pull_down_button/pull_down_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:xlist/gen/index.dart';
 import 'package:xlist/common/index.dart';
@@ -14,6 +13,7 @@ import 'package:xlist/helper/index.dart';
 import 'package:xlist/constants/index.dart';
 import 'package:xlist/routes/app_pages.dart';
 import 'package:xlist/pages/directory/index.dart';
+import 'package:xlist/components/object_grid/object_grid_item.dart';
 import 'package:xlist/components/object_list/object_list_item.dart';
 
 class DirectoryPage extends GetView<DirectoryController> {
@@ -83,7 +83,7 @@ class DirectoryPage extends GetView<DirectoryController> {
         padding: EdgeInsets.zero,
         alignment: Alignment.centerLeft,
         child: controller.root
-            ? Icon(FontAwesomeIcons.xmark, size: CommonUtils.navIconSize)
+            ? Icon(Icons.close, size: CommonUtils.navIconSize)
             : Icon(
                 CupertinoIcons.chevron_back,
                 size: CommonUtils.isPad ? 30 : 80.sp,
@@ -95,19 +95,21 @@ class DirectoryPage extends GetView<DirectoryController> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Container(
-        width: 270.w,
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Obx(() => _buildPullDownButton()),
-            SizedBox(width: 15.w),
+            SizedBox(width: CommonUtils.isPad ? 8 : 10.w),
             CupertinoButton(
               padding: EdgeInsets.zero,
               alignment: Alignment.centerRight,
+              minimumSize: Size.zero,
               child: Text(controller.isCopy ? 'copy'.tr : 'move'.tr),
               onPressed: controller.moveOrCopy,
-            )
+            ),
           ],
         ),
       ),
@@ -141,6 +143,12 @@ class DirectoryPage extends GetView<DirectoryController> {
       );
     }
 
+    return controller.layoutType.value == LayoutType.GRID
+        ? _buildGridDirectory()
+        : _buildListDirectory();
+  }
+
+  Widget _buildListDirectory() {
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (BuildContext context, int index) => FrameSeparateWidget(
@@ -170,6 +178,7 @@ class DirectoryPage extends GetView<DirectoryController> {
                 ObjectListItem(
                   object: controller.objects[index],
                   isShowPreview: controller.isShowPreview.value,
+                  parentPath: controller.root ? '/' : '${controller.path}/',
                 ),
                 CommonUtils.isPad
                     ? Divider(height: 1.r, indent: 90, endIndent: 10)
@@ -184,6 +193,70 @@ class DirectoryPage extends GetView<DirectoryController> {
         ),
         childCount: controller.objects.length,
       ),
+    );
+  }
+
+  Widget _buildGridDirectory() {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount =
+            CommonUtils.gridColumnCount(constraints.crossAxisExtent);
+        final tileHeight = CommonUtils.isPad
+            ? (crossAxisCount >= 9
+                ? 162.0
+                : crossAxisCount >= 7
+                    ? 176.0
+                    : crossAxisCount >= 5
+                        ? 194.0
+                        : crossAxisCount >= 4
+                            ? 228.0
+                            : crossAxisCount == 3
+                                ? 350.0
+                                : 364.0)
+            : (crossAxisCount >= 3 ? 336.h : 316.h);
+
+        return SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisExtent: tileHeight,
+            mainAxisSpacing: 0,
+            crossAxisSpacing: 0,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => FrameSeparateWidget(
+              index: index,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  final object = controller.objects[index];
+                  final path =
+                      '${controller.root ? '' : controller.path}/${object.name}';
+                  Get.to(
+                    () => DirectoryPage(tag: path),
+                    routeName: '${Routes.DIRECTORY}${path}',
+                    arguments: {
+                      'path': path,
+                      'object': object,
+                      'tag': controller.tag,
+                      'srcDir': controller.srcDir,
+                      'srcObject': controller.srcObject,
+                      'isCopy': controller.isCopy,
+                      'source': controller.source,
+                    },
+                  );
+                },
+                child: ObjectGridItem(
+                  object: controller.objects[index],
+                  isShowPreview: controller.isShowPreview.value,
+                  parentPath: controller.root ? '/' : '${controller.path}/',
+                  crossAxisCount: crossAxisCount,
+                ),
+              ),
+            ),
+            childCount: controller.objects.length,
+          ),
+        );
+      },
     );
   }
 
@@ -202,7 +275,6 @@ class DirectoryPage extends GetView<DirectoryController> {
             sliver: SizeCacheWidget(child: _buildSliverList()),
           ),
         ),
-        FooterLocator.sliver(),
       ],
     );
   }
@@ -216,7 +288,6 @@ class DirectoryPage extends GetView<DirectoryController> {
           controller: controller.easyRefreshController,
           header: CupertinoHeader(
               position: IndicatorPosition.locator, safeArea: false),
-          footer: CupertinoFooter(position: IndicatorPosition.locator),
           onRefresh: () async {
             await HapticFeedback.selectionClick();
             await controller.getDirectoryList();

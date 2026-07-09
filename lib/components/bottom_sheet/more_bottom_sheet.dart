@@ -2,12 +2,14 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:xlist/common/index.dart';
 import 'package:xlist/helper/index.dart';
 import 'package:xlist/models/index.dart';
 import 'package:xlist/constants/index.dart';
 import 'package:xlist/routes/app_pages.dart';
+import 'package:xlist/pages/homepage/index.dart';
 
 class MoreBottomSheet extends StatefulWidget {
   final String path;
@@ -35,8 +37,8 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
 
   /// 构建图标
   Widget _buildIcon() {
-    return Icon(
-      FileType.getIcon(object.type ?? 0, object.name ?? ''),
+    return FaIcon(
+      FileType.getFaIcon(object.type ?? 0, object.name ?? ''),
       size: CommonUtils.isPad ? 50 : 100.sp,
       color: Get.theme.primaryColor,
     );
@@ -75,7 +77,7 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
   /// [color] 颜色
   Widget _buildListItem({
     required String title,
-    required IconData icon,
+    required Object icon,
     required VoidCallback onTap,
     Color? color,
   }) {
@@ -89,11 +91,17 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
             title,
             style: Get.textTheme.bodyLarge?.copyWith(color: color),
           ),
-          trailing: Icon(
-            icon,
-            color: Get.theme.primaryColor,
-            size: CommonUtils.isPad ? 20 : 65.sp,
-          ),
+          trailing: icon is FaIconData
+              ? FaIcon(
+                  icon,
+                  color: Get.theme.primaryColor,
+                  size: CommonUtils.isPad ? 20 : 65.sp,
+                )
+              : Icon(
+                  icon as IconData,
+                  color: Get.theme.primaryColor,
+                  size: CommonUtils.isPad ? 20 : 65.sp,
+                ),
           onTap: onTap,
         ),
       ],
@@ -114,7 +122,7 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
             PermissionHelper.canRename(widget.userInfo)
                 ? _buildListItem(
                     title: 'rename'.tr,
-                    icon: CupertinoIcons.pencil,
+                    icon: FontAwesomeIcons.penToSquare,
                     onTap: () async {
                       Get.back();
                       await ObjectHelper.rename(
@@ -130,7 +138,7 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
                 ? SizedBox()
                 : _buildListItem(
                     title: 'download'.tr,
-                    icon: CupertinoIcons.cloud_download,
+                    icon: FontAwesomeIcons.download,
                     onTap: () {
                       Get.back();
                       DownloadHelper.file(widget.path, object.name!,
@@ -139,7 +147,7 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
                   ),
             _buildListItem(
               title: 'pull_down_copy_link'.tr,
-              icon: CupertinoIcons.link,
+              icon: FontAwesomeIcons.link,
               onTap: () {
                 Get.back();
                 ObjectHelper.copyLink(
@@ -151,7 +159,7 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
             ),
             _buildListItem(
               title: 'favorite'.tr,
-              icon: CupertinoIcons.star,
+              icon: FontAwesomeIcons.star,
               onTap: () async {
                 Get.back();
                 await CommonUtils.addFavorite(
@@ -161,10 +169,13 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
             PermissionHelper.canMove(widget.userInfo)
                 ? _buildListItem(
                     title: 'move'.tr,
-                    icon: CupertinoIcons.folder,
+                    icon: FontAwesomeIcons.folderOpen,
                     onTap: () {
                       Get.back();
+                      final defaultMountPath =
+                          Get.find<HomepageController>().defaultMountPath.value;
                       Get.toNamed(Routes.DIRECTORY, arguments: {
+                        'path': defaultMountPath,
                         'srcDir': widget.path,
                         'srcObject': object,
                         'root': true,
@@ -177,10 +188,13 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
             PermissionHelper.canCopy(widget.userInfo)
                 ? _buildListItem(
                     title: 'copy'.tr,
-                    icon: CupertinoIcons.doc_on_doc,
+                    icon: FontAwesomeIcons.copy,
                     onTap: () {
                       Get.back();
+                      final defaultMountPath =
+                          Get.find<HomepageController>().defaultMountPath.value;
                       Get.toNamed(Routes.DIRECTORY, arguments: {
+                        'path': defaultMountPath,
                         'srcDir': widget.path,
                         'srcObject': object,
                         'root': true,
@@ -195,7 +209,7 @@ class _MoreBottomSheetState extends State<MoreBottomSheet> {
                 ? _buildListItem(
                     title: 'delete'.tr,
                     color: Colors.red,
-                    icon: CupertinoIcons.trash,
+                    icon: FontAwesomeIcons.trash,
                     onTap: () async {
                       Get.back();
                       await ObjectHelper.remove(

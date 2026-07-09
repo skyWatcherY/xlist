@@ -7,10 +7,9 @@ import 'package:path/path.dart' as p;
 import 'package:charset/charset.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock/wakelock.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:fijkplayer/fijkplayer.dart';
 import 'package:audio_service/audio_service.dart';
-import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:subtitle_wrapper_package/subtitle_wrapper_package.dart';
 
@@ -161,8 +160,8 @@ class VideoPlayerController extends SuperController {
     }
 
     // 屏幕常亮切换
-    if (value.state == FijkState.started) Wakelock.enable();
-    if (value.state == FijkState.paused) Wakelock.disable();
+    if (value.state == FijkState.started) WakelockPlus.enable();
+    if (value.state == FijkState.paused) WakelockPlus.disable();
 
     // 播放预加载完成
     if (value.state == FijkState.prepared) {
@@ -298,20 +297,24 @@ class VideoPlayerController extends SuperController {
   }
 
   /// 切换音轨
-  void changeAudioTrack({String? value}) async {
+  void changeAudioTrack({
+    String? value,
+    Rect? position,
+  }) async {
     if (value == null) {
-      value = await showModalActionSheet(
-        context: Get.overlayContext!,
+      if (position == null) return;
+
+      value = await PullDownMenuHelper.show<String>(
+        position: position,
         title: 'video_switch_audio'.tr,
         actions: [
           ...audioTracks.map(
-            (v) => SheetAction(
-              label: '${v['title']}(${v['language']})',
-              key: v['index'],
+            (v) => PullDownMenuAction(
+              title: '${v['title']}(${v['language']})',
+              value: v['index']!,
             ),
           ),
         ],
-        cancelLabel: 'cancel'.tr,
       );
     }
 
@@ -344,29 +347,32 @@ class VideoPlayerController extends SuperController {
   }
 
   /// 切换字幕
-  void changeSubtitle({String? value}) async {
+  void changeSubtitle({
+    String? value,
+    Rect? position,
+  }) async {
     if (value == null) {
-      value = await showModalActionSheet(
-        context: Get.overlayContext!,
-        materialConfiguration: MaterialModalActionSheetConfiguration(),
+      if (position == null) return;
+
+      value = await PullDownMenuHelper.show<String>(
+        position: position,
         title: 'video_switch_subtitle'.tr,
         actions: [
           ...subtitleNameList.map(
-            (v) => SheetAction(label: v, key: v),
+            (v) => PullDownMenuAction(title: v, value: v),
           ),
           ...timedTextTracks.map(
-            (v) => SheetAction(
-              label: '${v['title']}(${v['language']})',
-              key: 'internal::${v['index']}',
+            (v) => PullDownMenuAction(
+              title: '${v['title']}(${v['language']})',
+              value: 'internal::${v['index']}',
             ),
           ),
-          SheetAction(
-            label: 'fijkplayer_subtitle_close'.tr,
-            key: 'close',
-            isDestructiveAction: true,
+          PullDownMenuAction(
+            title: 'fijkplayer_subtitle_close'.tr,
+            value: 'close',
+            isDestructive: true,
           ),
         ],
-        cancelLabel: 'cancel'.tr,
       );
     }
     if (value == null) return;
@@ -580,6 +586,6 @@ class VideoPlayerController extends SuperController {
     player.release();
 
     DownloadService.to.unbindBackgroundIsolate();
-    Wakelock.disable();
+    WakelockPlus.disable();
   }
 }

@@ -1,19 +1,8 @@
-buildscript {
-    ext.kotlin_version = '1.7.10'
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-    }
-}
-
 allprojects {
     repositories {
         google()
         mavenCentral()
+
         flatDir {
             dirs "$rootProject.projectDir/aars"
         }
@@ -21,11 +10,59 @@ allprojects {
 }
 
 rootProject.buildDir = '../build'
+
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
+
+subprojects { subproject ->
+    subproject.afterEvaluate {
+        def androidExtension = subproject.extensions.findByName("android")
+        if (androidExtension == null) {
+            return
+        }
+
+        if (androidExtension.hasProperty("compileOptions")) {
+            androidExtension.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+            androidExtension.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+        }
+        if (androidExtension.hasProperty("kotlinOptions")) {
+            androidExtension.kotlinOptions.jvmTarget = "17"
+        }
+
+        if (!androidExtension.hasProperty("namespace") || androidExtension.namespace != null) {
+            return
+        }
+
+        def manifestFile = androidExtension.sourceSets?.main?.manifest?.srcFile
+        if (manifestFile == null || !manifestFile.exists()) {
+            return
+        }
+
+        def manifestText = manifestFile.getText("UTF-8")
+        def packageMatcher = manifestText =~ /package="([^"]+)"/
+        if (packageMatcher.find()) {
+            androidExtension.namespace = packageMatcher.group(1)
+        }
+    }
+}
+
 subprojects {
     project.evaluationDependsOn(':app')
+}
+
+subprojects { subproject ->
+    subproject.tasks.withType(JavaCompile).configureEach {
+        sourceCompatibility = JavaVersion.VERSION_17.toString()
+        targetCompatibility = JavaVersion.VERSION_17.toString()
+    }
+    subproject.tasks.matching { it.name.toLowerCase().contains("kotlin") }.configureEach {
+        if (it.hasProperty("compilerOptions") && it.compilerOptions.hasProperty("jvmTarget")) {
+            it.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        } else if (it.hasProperty("kotlinOptions")) {
+            it.kotlinOptions.jvmTarget = "17"
+        }
+    }
 }
 
 tasks.register("clean", Delete) {

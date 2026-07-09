@@ -51,6 +51,17 @@ class LayoutType {
   static const UNKNOWN = 0;
   static const LIST = 1;
   static const GRID = 2;
+
+  static String getText(int type) {
+    switch (type) {
+      case LIST:
+        return 'pull_down_list';
+      case GRID:
+        return 'pull_down_grid';
+      default:
+        return 'pull_down_list';
+    }
+  }
 }
 
 /// 文件类型
@@ -62,27 +73,190 @@ class FileType {
   static const TEXT = 4;
   static const IMAGE = 5;
 
+  static String _extensionOf(String name) =>
+      name.contains('.') ? name.split('.').last.toLowerCase() : '';
+
+  static String getVisualKey(int type, String name) {
+    final extension = _extensionOf(name);
+
+    if (type == FileType.FOLDER) return 'folder';
+    if (PreviewHelper.isImage(name)) return 'image';
+    if (PreviewHelper.isVideo(name)) return 'video';
+    if (PreviewHelper.isAudio(name)) return 'audio';
+
+    switch (extension) {
+      case 'pdf':
+        return 'pdf';
+      case 'doc':
+      case 'docx':
+      case 'pages':
+      case 'rtf':
+        return 'word';
+      case 'xls':
+      case 'xlsx':
+      case 'csv':
+      case 'numbers':
+        return 'excel';
+      case 'ppt':
+      case 'pptx':
+      case 'key':
+        return 'powerpoint';
+      case 'txt':
+      case 'md':
+      case 'log':
+      case 'json':
+      case 'yaml':
+      case 'yml':
+      case 'xml':
+      case 'toml':
+      case 'ini':
+      case 'conf':
+        return 'text';
+      case 'py':
+      case 'js':
+      case 'ts':
+      case 'tsx':
+      case 'jsx':
+      case 'java':
+      case 'kt':
+      case 'kts':
+      case 'dart':
+      case 'go':
+      case 'rs':
+      case 'c':
+      case 'cpp':
+      case 'cc':
+      case 'h':
+      case 'hpp':
+      case 'php':
+      case 'sh':
+      case 'bat':
+      case 'ps1':
+      case 'sql':
+      case 'swift':
+      case 'rb':
+        return 'code';
+      case 'zip':
+      case 'rar':
+      case '7z':
+      case 'tar':
+      case 'gz':
+      case 'bz2':
+      case 'xz':
+        return 'archive';
+      case 'apk':
+      case 'exe':
+      case 'msi':
+      case 'dmg':
+      case 'deb':
+        return 'app';
+      default:
+        return PreviewHelper.isDocument(name) ? 'document' : 'file';
+    }
+  }
+
   /// 获取文件类型图标
   /// [type] 文件类型
-  static getIcon(int type, String name) {
-    if (type == FileType.FOLDER) return FontAwesomeIcons.solidFolder;
-    if (PreviewHelper.isImage(name)) return FontAwesomeIcons.solidFileImage;
-    if (PreviewHelper.isVideo(name)) return FontAwesomeIcons.solidFileVideo;
-    if (PreviewHelper.isAudio(name)) return FontAwesomeIcons.solidFileAudio;
-    if (PreviewHelper.isDocument(name)) return FontAwesomeIcons.solidFileLines;
+  static IconData getIcon(int type, String name) {
+    final extension = _extensionOf(name);
+    final visualKey = getVisualKey(type, name);
+
+    switch (visualKey) {
+      case 'folder':
+        return Icons.folder;
+      case 'image':
+        return Icons.image;
+      case 'audio':
+        return Icons.audio_file;
+      case 'pdf':
+        return Icons.picture_as_pdf;
+      case 'word':
+        return Icons.article;
+      case 'excel':
+        return Icons.table_chart;
+      case 'powerpoint':
+        return Icons.slideshow;
+      case 'text':
+        return Icons.notes;
+      case 'code':
+        return Icons.code;
+      case 'archive':
+        return Icons.folder_zip;
+      case 'app':
+        return Icons.app_registration;
+      case 'document':
+        return Icons.description;
+    }
+
+    if (visualKey == 'video') {
+      if (extension == 'mov' || extension == 'mkv' || extension == 'avi') {
+        return Icons.movie_creation;
+      }
+      return Icons.video_file;
+    }
 
     return FileTypeIcons[type];
+  }
+
+  static FaIconData getFaIcon(int type, String name) {
+    final extension = _extensionOf(name);
+    final visualKey = getVisualKey(type, name);
+
+    switch (visualKey) {
+      case 'folder':
+        return FontAwesomeIcons.folderClosed;
+      case 'image':
+        return FontAwesomeIcons.image;
+      case 'audio':
+        return FontAwesomeIcons.fileAudio;
+      case 'pdf':
+        return FontAwesomeIcons.filePdf;
+      case 'word':
+        return FontAwesomeIcons.fileWord;
+      case 'excel':
+        return FontAwesomeIcons.fileExcel;
+      case 'powerpoint':
+        return FontAwesomeIcons.filePowerpoint;
+      case 'text':
+        return FontAwesomeIcons.fileLines;
+      case 'code':
+        return FontAwesomeIcons.fileCode;
+      case 'archive':
+        return FontAwesomeIcons.fileZipper;
+      case 'app':
+        return FontAwesomeIcons.mobileScreenButton;
+      case 'document':
+        return FontAwesomeIcons.file;
+    }
+
+    if (visualKey == 'video') {
+      if (extension == 'mov' || extension == 'mkv' || extension == 'avi') {
+        return FontAwesomeIcons.film;
+      }
+      return FontAwesomeIcons.fileVideo;
+    }
+
+    return FaFileTypeIcons[type];
   }
 }
 
 /// 文件类型图标
 const FileTypeIcons = [
-  FontAwesomeIcons.solidFile,
-  FontAwesomeIcons.solidFolder,
-  FontAwesomeIcons.solidFileVideo,
-  FontAwesomeIcons.solidFileAudio,
-  FontAwesomeIcons.solidFileLines,
-  FontAwesomeIcons.solidFileImage,
+  Icons.insert_drive_file,
+  Icons.folder,
+  Icons.video_file,
+  Icons.audio_file,
+  Icons.description,
+  Icons.image,
+];
+
+const FaFileTypeIcons = [
+  FontAwesomeIcons.file,
+  FontAwesomeIcons.folderClosed,
+  FontAwesomeIcons.fileVideo,
+  FontAwesomeIcons.fileAudio,
+  FontAwesomeIcons.fileLines,
+  FontAwesomeIcons.image,
 ];
 
 const ThemeModeMap = {

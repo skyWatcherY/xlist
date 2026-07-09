@@ -43,8 +43,21 @@ class ObjectHelper {
 
     // 预览图片
     if (PreviewHelper.isImage(name)) {
+      final imageObjects =
+          (objects ?? []).where((o) => PreviewHelper.isImage(o.name ?? '')).toList();
+      final initialIndex =
+          imageObjects.indexWhere((o) => o.name == name && o.isDir != true);
+      final currentObject = imageObjects.firstWhereOrNull(
+        (o) => o.name == name && o.isDir != true,
+      );
       Get.toNamed(Routes.IMAGE_PREVIEW,
-          arguments: {'path': path, 'name': name, 'objects': objects});
+          arguments: {
+            'path': path,
+            'name': name,
+            'objects': objects,
+            'initialIndex': initialIndex,
+            'object': currentObject,
+          });
       return;
     }
 
@@ -412,7 +425,7 @@ class ObjectHelper {
     required String pageTag,
     String password = '',
   }) async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles();
+    FilePickerResult? result = await FilePicker.pickFiles();
     if (result != null) {
       try {
         SmartDialog.showLoading(msg: 'toast_upload_loading'.tr);

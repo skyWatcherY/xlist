@@ -72,6 +72,67 @@ class ObjectRepository extends Repository {
     return response.data;
   }
 
+  /// 获取完整对象列表
+  /// 自动拉取后续分页并合并内容
+  static Future<dynamic> getFullList({
+    required String path,
+    int pageSize = 200,
+    String password = '',
+    bool refresh = false,
+  }) async {
+    final firstResponse = await getList(
+      path: path,
+      page: 1,
+      pageSize: pageSize,
+      password: password,
+      refresh: refresh,
+    );
+
+    if (firstResponse['code'] != 200) {
+      return firstResponse;
+    }
+
+    final firstData = firstResponse['data'] as Map<String, dynamic>? ?? {};
+    final mergedContent =
+        List<dynamic>.from(firstData['content'] as List<dynamic>? ?? const []);
+    final total = firstData['total'] as int? ?? mergedContent.length;
+
+    if (mergedContent.length >= total) {
+      return firstResponse;
+    }
+
+    var page = 2;
+    while (mergedContent.length < total) {
+      final response = await getList(
+        path: path,
+        page: page,
+        pageSize: pageSize,
+        password: password,
+        refresh: false,
+      );
+
+      if (response['code'] != 200) {
+        break;
+      }
+
+      final pageData = response['data'] as Map<String, dynamic>? ?? {};
+      final pageContent =
+          List<dynamic>.from(pageData['content'] as List<dynamic>? ?? const []);
+
+      if (pageContent.isEmpty) {
+        break;
+      }
+
+      mergedContent.addAll(pageContent);
+      page++;
+    }
+
+    firstData['content'] = mergedContent;
+    firstData['total'] = mergedContent.length;
+    firstResponse['data'] = firstData;
+    return firstResponse;
+  }
+
   /// 重命名
   /// [path] 文件路径
   /// [name] 文件名称

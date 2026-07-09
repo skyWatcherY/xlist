@@ -50,4 +50,27 @@ class PreferencesStorage {
 
   // 播放模式 - 列表循环, 单集循环, 播完暂停
   final playMode = 0.val('playMode', getBox: _prefBox);
+
+  String getDefaultMountPath(int serverId) {
+    final data = Map<String, dynamic>.from(
+      _prefBox().read('defaultMountPaths') ?? <String, dynamic>{},
+    );
+    return data['$serverId']?.toString() ?? '/';
+  }
+
+  void setDefaultMountPath(int serverId, String path) {
+    final data = Map<String, dynamic>.from(
+      _prefBox().read('defaultMountPaths') ?? <String, dynamic>{},
+    );
+    data['$serverId'] = path;
+    _prefBox().write('defaultMountPaths', data);
+  }
+
+  void clearDefaultMountPath(int serverId) {
+    final data = Map<String, dynamic>.from(
+      _prefBox().read('defaultMountPaths') ?? <String, dynamic>{},
+    );
+    data.remove('$serverId');
+    _prefBox().write('defaultMountPaths', data);
+  }
 }

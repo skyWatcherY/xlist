@@ -7,6 +7,7 @@ import 'package:dismissible_page/dismissible_page.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+import 'package:xlist/helper/index.dart';
 import 'package:xlist/pages/image_preview/index.dart';
 
 class ImagePreviewPage extends GetView<ImagePreviewController> {
@@ -35,6 +36,10 @@ class ImagePreviewPage extends GetView<ImagePreviewController> {
   /// 图片
   /// [url] 图片地址
   Widget _buildNetworkImage(String url) {
+    if (url.isEmpty) {
+      return Center(child: CupertinoActivityIndicator());
+    }
+
     return SingleChildScrollView(
       child: CachedNetworkImage(
         imageUrl: url,
@@ -61,7 +66,7 @@ class ImagePreviewPage extends GetView<ImagePreviewController> {
 
   /// 图片预览
   Widget _buildPhotoViewGallery() {
-    if (controller.imageHeaders.isEmpty) {
+    if (controller.imageHeaders.isEmpty || controller.imageUrls.isEmpty) {
       return Center(child: CupertinoActivityIndicator());
     }
 
@@ -102,7 +107,9 @@ class ImagePreviewPage extends GetView<ImagePreviewController> {
         color: Colors.transparent,
         child: GestureDetector(
           onTap: () => Get.back(),
-          onLongPress: () => controller.moreActionSheet(),
+          onLongPressStart: (details) => controller.moreActionSheet(
+            PullDownMenuHelper.rectFromPosition(details.globalPosition),
+          ),
           child: CupertinoPageScaffold(
             backgroundColor: Colors.transparent,
             child: DefaultTextStyle(

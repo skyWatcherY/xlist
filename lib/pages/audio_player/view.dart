@@ -18,7 +18,7 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
   const AudioPlayerPage({Key? key}) : super(key: key);
 
   /// 构建下拉按钮
-  Widget _buildPullDownButton() {
+  Widget _buildPullDownButton(GlobalKey buttonKey) {
     List<PullDownMenuEntry> items = [];
 
     // 收藏
@@ -30,7 +30,9 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
     items.addAll([
       PullDownMenuItem(
         title: 'play_speed'.tr,
-        onTap: () => controller.changeSpeed(),
+        tapHandler: PullDownMenuItem.delayedTapHandler,
+        onTap: () =>
+            controller.changeSpeed(PullDownMenuHelper.rectFromKey(buttonKey)),
       ),
       PullDownMenuItem(
         title: 'pull_down_copy_link'.tr,
@@ -45,6 +47,7 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
     return PullDownButton(
       itemBuilder: (context) => items,
       buttonBuilder: (context, showMenu) => CupertinoButton(
+        key: buttonKey,
         onPressed: showMenu,
         padding: EdgeInsets.zero,
         alignment: Alignment.centerRight,
@@ -58,6 +61,8 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
 
   // NavigationBar
   CupertinoNavigationBar _buildNavigationBar() {
+    final moreButtonKey = GlobalKey();
+
     return CupertinoNavigationBar(
       backgroundColor: Get.theme.scaffoldBackgroundColor,
       border: Border.all(width: 0, color: Colors.transparent),
@@ -69,7 +74,7 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
             size: CommonUtils.isPad ? 25 : 70.sp),
         onPressed: () => Get.back(),
       ),
-      trailing: _buildPullDownButton(),
+      trailing: _buildPullDownButton(moreButtonKey),
     );
   }
 
@@ -336,6 +341,8 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
 
   @override
   Widget build(BuildContext context) {
+    final timerButtonKey = GlobalKey();
+
     return CupertinoPageScaffold(
       navigationBar: _buildNavigationBar(),
       child: DefaultTabController(
@@ -410,6 +417,7 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
                         ),
                         Obx(
                           () => CupertinoButton(
+                            key: timerButtonKey,
                             alignment: Alignment.centerRight,
                             child: Icon(
                               CupertinoIcons.clock,
@@ -421,7 +429,9 @@ class AudioPlayerPage extends GetView<AudioPlayerController> {
                                           ? Colors.white
                                           : Colors.black87,
                             ),
-                            onPressed: () => controller.timedShutdown(),
+                            onPressed: () => controller.timedShutdown(
+                              PullDownMenuHelper.rectFromKey(timerButtonKey),
+                            ),
                           ),
                         ),
                       ],

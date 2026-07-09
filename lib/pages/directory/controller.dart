@@ -16,6 +16,7 @@ class DirectoryController extends GetxController {
   final objects = <ObjectModel>[].obs; // Object 目录数据
   final isFirstLoading = true.obs; // 是否是第一次加载
   final serverId = Get.find<UserStorage>().serverId.val;
+  final layoutType = Get.find<PreferencesStorage>().layoutType.val.obs;
 
   // 显示预览图
   final isShowPreview = Get.find<PreferencesStorage>().isShowPreview.val.obs;

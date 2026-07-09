@@ -8,8 +8,17 @@ import 'package:xlist/common/index.dart';
 import 'package:xlist/helper/index.dart';
 import 'package:xlist/storages/index.dart';
 import 'package:xlist/constants/index.dart';
+import 'package:xlist/routes/app_pages.dart';
 
 class ButtonHelper {
+  static Widget _menuIcon(IconData icon) {
+    return Icon(
+      icon,
+      color: Get.theme.primaryColor,
+      size: CommonUtils.isPad ? 20 : 22,
+    );
+  }
+
   /// 创建一个默认的按钮
   /// [text] 按钮文本
   /// [onPressed] 按钮点击事件
@@ -30,7 +39,7 @@ class ButtonHelper {
       style: ElevatedButton.styleFrom(
         elevation: 0,
         splashFactory: NoSplash.splashFactory,
-        backgroundColor: backgroundColor,
+        backgroundColor: backgroundColor ?? Get.theme.primaryColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius ?? 30.r),
         ),
@@ -46,6 +55,7 @@ class ButtonHelper {
     required String path,
     required String source,
     required String pageTag,
+    bool includeSettings = true,
   }) {
     List<PullDownMenuEntry> items = [];
 
@@ -55,7 +65,7 @@ class ButtonHelper {
       items.addAll([
         PullDownMenuItem(
           title: 'pull_down_new_file'.tr,
-          icon: CupertinoIcons.doc,
+          iconWidget: _menuIcon(Icons.note_add_rounded),
           onTap: () => ObjectHelper.createFile(
             path: path,
             source: source,
@@ -65,7 +75,7 @@ class ButtonHelper {
         ),
         PullDownMenuItem(
           title: 'pull_down_new_folder'.tr,
-          icon: CupertinoIcons.folder,
+          iconWidget: _menuIcon(Icons.create_new_folder_rounded),
           onTap: () => ObjectHelper.mkdir(
             path: path,
             source: source,
@@ -75,7 +85,7 @@ class ButtonHelper {
         PullDownMenuDivider.large(),
         PullDownMenuItem(
           title: 'pull_down_upload_file'.tr,
-          icon: CupertinoIcons.doc_on_clipboard,
+          iconWidget: _menuIcon(Icons.upload_file_rounded),
           onTap: () => ObjectHelper.uploadFile(
             path: path,
             source: source,
@@ -85,7 +95,7 @@ class ButtonHelper {
         ),
         PullDownMenuItem(
           title: 'pull_down_upload_image'.tr,
-          icon: CupertinoIcons.photo_on_rectangle,
+          iconWidget: _menuIcon(Icons.add_photo_alternate_rounded),
           onTap: () => ObjectHelper.upload(
             type: FileType.IMAGE,
             path: path,
@@ -96,7 +106,7 @@ class ButtonHelper {
         ),
         PullDownMenuItem(
           title: 'pull_down_upload_video'.tr,
-          icon: CupertinoIcons.videocam_circle,
+          iconWidget: _menuIcon(Icons.video_call_rounded),
           onTap: () => ObjectHelper.upload(
             type: FileType.VIDEO,
             path: path,
@@ -112,7 +122,7 @@ class ButtonHelper {
     // 刷新
     items.add(PullDownMenuItem(
       title: 'pull_down_refresh'.tr,
-      icon: CupertinoIcons.refresh,
+      iconWidget: _menuIcon(Icons.refresh_rounded),
       onTap: () async => await controller.getObjectList(),
     ));
 
@@ -121,7 +131,7 @@ class ButtonHelper {
         PermissionHelper.canWrite(controller.userInfo.value)) {
       items.add(PullDownMenuItem(
         title: 'pull_down_force_refresh'.tr,
-        icon: CupertinoIcons.refresh_circled,
+        iconWidget: _menuIcon(Icons.sync_rounded),
         onTap: () async => await controller.getObjectList(refresh: true),
       ));
     }
@@ -134,7 +144,11 @@ class ButtonHelper {
       PullDownMenuDivider.large(),
       PullDownMenuItem(
         title: 'pull_down_list'.tr,
-        icon: layoutType == LayoutType.LIST ? CupertinoIcons.checkmark : null,
+        iconWidget: _menuIcon(
+          layoutType == LayoutType.LIST
+              ? Icons.check_rounded
+              : Icons.view_list_rounded,
+        ),
         onTap: () async {
           controller.layoutType.value = LayoutType.LIST;
           Get.find<PreferencesStorage>().layoutType.val = LayoutType.LIST;
@@ -142,7 +156,11 @@ class ButtonHelper {
       ),
       PullDownMenuItem(
         title: 'pull_down_grid'.tr,
-        icon: layoutType == LayoutType.GRID ? CupertinoIcons.checkmark : null,
+        iconWidget: _menuIcon(
+          layoutType == LayoutType.GRID
+              ? Icons.check_rounded
+              : Icons.grid_view_rounded,
+        ),
         onTap: () async {
           controller.layoutType.value = LayoutType.GRID;
           Get.find<PreferencesStorage>().layoutType.val = LayoutType.GRID;
@@ -158,11 +176,13 @@ class ButtonHelper {
       PullDownMenuDivider.large(),
       PullDownMenuItem(
         title: 'pull_down_time'.tr,
-        icon: [0, 1].contains(sortType)
-            ? (sortType == 0
-                ? CupertinoIcons.chevron_down
-                : CupertinoIcons.chevron_up)
-            : null,
+        iconWidget: [0, 1].contains(sortType)
+            ? _menuIcon(
+                sortType == 0
+                    ? Icons.arrow_downward_rounded
+                    : Icons.arrow_upward_rounded,
+              )
+            : _menuIcon(Icons.schedule_rounded),
         onTap: () async {
           sortType == 0
               ? controller.sortType.value = 1
@@ -174,11 +194,13 @@ class ButtonHelper {
       ),
       PullDownMenuItem(
         title: 'pull_down_name'.tr,
-        icon: [2, 3].contains(sortType)
-            ? (sortType == 2
-                ? CupertinoIcons.chevron_down
-                : CupertinoIcons.chevron_up)
-            : null,
+        iconWidget: [2, 3].contains(sortType)
+            ? _menuIcon(
+                sortType == 2
+                    ? Icons.arrow_downward_rounded
+                    : Icons.arrow_upward_rounded,
+              )
+            : _menuIcon(Icons.sort_by_alpha_rounded),
         onTap: () async {
           sortType == 3
               ? controller.sortType.value = 2
@@ -190,7 +212,24 @@ class ButtonHelper {
       ),
     ]);
 
+    if (includeSettings) {
+      items.addAll([
+        PullDownMenuDivider.large(),
+        PullDownMenuItem(
+          title: 'setting'.tr,
+          iconWidget: _menuIcon(Icons.settings_rounded),
+          tapHandler: PullDownMenuItem.delayedTapHandler,
+          onTap: () => Get.toNamed(Routes.SETTING),
+        ),
+      ]);
+    }
+
     return PullDownButton(
+      routeTheme: PullDownMenuRouteTheme(
+        width: CommonUtils.actionMenuWidth(Get.context!),
+        accessibilityWidth:
+            CommonUtils.actionMenuAccessibilityWidth(Get.context!),
+      ),
       itemBuilder: (context) => items,
       buttonBuilder: (context, showMenu) => CupertinoButton(
         onPressed: showMenu,

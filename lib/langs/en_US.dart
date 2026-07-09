@@ -140,6 +140,9 @@ const Map<String, String> en_US = {
   'detail_dialog_password_hint': 'Password',
 
   'setting_theme': 'Theme',
+  'setting_layout': 'Default Layout',
+  'setting_default_mount': 'Default Drive',
+  'setting_current_mount': 'Current Drive',
   'setting_autoplay': 'Autoplay',
   'setting_hardware': 'Hardware',
   'setting_preview_image': 'Preview',
@@ -162,6 +165,7 @@ const Map<String, String> en_US = {
   'setting_favorite_description': 'Swipe left to delete favorites',
   'setting_server_new': 'New',
   'setting_server_title': 'Swipe left to switch and delete the server',
+  'mount_root': 'Root',
   'setting_upgrade': 'Upgrade',
   'setting_upgraded': 'Upgraded',
   'setting_premium_buy': 'Buy',

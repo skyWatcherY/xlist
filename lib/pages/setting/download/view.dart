@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_downloader/flutter_downloader.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:xlist/gen/index.dart';
 import 'package:xlist/common/index.dart';
@@ -27,8 +28,8 @@ class DownloadPage extends GetView<DownloadController> {
 
   /// 构建图标
   Widget _buildIcon(int type, String name) {
-    return Icon(
-      FileType.getIcon(type, name),
+    return FaIcon(
+      FileType.getFaIcon(type, name),
       size: CommonUtils.isPad ? 60 : 130.sp,
       color: Get.theme.primaryColor,
     );

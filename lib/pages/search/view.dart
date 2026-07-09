@@ -63,17 +63,19 @@ class SearchPage extends GetView<SearchController> {
           delegate: SliverChildBuilderDelegate(
             (context, index) {
               final search = controller.searchList[index];
+              final crossAxisCount = CommonUtils.gridColumnCount(
+                MediaQuery.of(context).size.width - 10,
+              );
+              final basePath = controller.userInfo.value.basePath!;
+              final path =
+                  basePath != '/' && search.parent!.startsWith(basePath)
+                      ? search.parent!.replaceFirst(RegExp(basePath), '')
+                      : search.parent;
               return FrameSeparateWidget(
                 index: index,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
-                    final basePath = controller.userInfo.value.basePath!;
-                    final path =
-                        basePath != '/' && search.parent!.startsWith(basePath)
-                            ? search.parent!.replaceFirst(RegExp(basePath), '')
-                            : search.parent;
-
                     // 跳转到目录页
                     ObjectHelper.click(
                       path: '${path == '/' ? '' : path}/',
@@ -90,6 +92,8 @@ class SearchPage extends GetView<SearchController> {
                     );
                   },
                   child: ObjectGridItem(
+                    crossAxisCount: crossAxisCount,
+                    parentPath: '${path == '/' ? '/' : '$path/'}',
                     isShowPreview: controller.isShowPreview.value,
                     object: ObjectModel.fromJson(
                       {
@@ -113,17 +117,15 @@ class SearchPage extends GetView<SearchController> {
       delegate: SliverChildBuilderDelegate(
         (BuildContext context, int index) {
           final search = controller.searchList[index];
+          final basePath = controller.userInfo.value.basePath!;
+          final path = basePath != '/' && search.parent!.startsWith(basePath)
+              ? search.parent!.replaceFirst(RegExp(basePath), '')
+              : search.parent;
           return FrameSeparateWidget(
             index: index,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                final basePath = controller.userInfo.value.basePath!;
-                final path =
-                    basePath != '/' && search.parent!.startsWith(basePath)
-                        ? search.parent!.replaceFirst(RegExp(basePath), '')
-                        : search.parent;
-
                 // 跳转到目录页
                 ObjectHelper.click(
                   path: '${path == '/' ? '' : path}/',
@@ -143,6 +145,7 @@ class SearchPage extends GetView<SearchController> {
                 children: [
                   ObjectListItem(
                     isShowPreview: controller.isShowPreview.value,
+                    parentPath: '${path == '/' ? '/' : '$path/'}',
                     object: ObjectModel.fromJson(
                       {
                         'name': search.name,

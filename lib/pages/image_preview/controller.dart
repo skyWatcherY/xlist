@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'package:get/get.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:image_gallery_saver/image_gallery_saver.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
@@ -15,16 +15,20 @@ import 'package:xlist/services/index.dart';
 import 'package:xlist/storages/index.dart';
 import 'package:xlist/constants/index.dart';
 import 'package:xlist/repositorys/index.dart';
+import 'package:xlist/pages/homepage/index.dart';
 
 class ImagePreviewController extends GetxController {
   final imageUrls = <String>[].obs;
   final imageHeaders = <String, String>{}.obs;
   final userInfo = UserModel().obs; // 用户信息
   final serverUrl = Get.find<UserStorage>().serverUrl.val;
+  final _loadingIndexes = <int>{};
 
   // 获取参数
   final String path = Get.arguments['path'] ?? '';
   final String name = Get.arguments['name'] ?? '';
+  final int initialIndexArg = Get.arguments['initialIndex'] ?? -1;
+  final ObjectModel? currentObjectArg = Get.arguments['object'];
   List<ObjectModel> objects = Get.arguments['objects'] ?? [];
 
   // 图片控制器
@@ -38,56 +42,99 @@ class ImagePreviewController extends GetxController {
 
     // 过滤非图片
     objects = objects.where((o) => PreviewHelper.isImage(o.name!)).toList();
-    userInfo.value = await UserRepository.me(); // 获取用户信息
 
     // 初始化图片控制器
-    currentIndex.value = objects.indexWhere((e) => e.name == name);
+    final resolvedIndex =
+        initialIndexArg >= 0 && initialIndexArg < objects.length
+            ? initialIndexArg
+            : objects.indexWhere((e) => e.name == name);
+    currentIndex.value = resolvedIndex >= 0 ? resolvedIndex : 0;
     pageController = PageController(initialPage: currentIndex.value);
+    _jumpToCurrentPage();
 
-    // 获取头信息
-    final object = await ObjectRepository.get(path: '${path}${name}');
-    imageHeaders.value =
-        await DriverHelper.getHeaders(object.provider, object.rawUrl);
-
-    // 获取图片链接, 115 hack
-    if (object.provider!.startsWith(Provider.Cloud115)) {
-      for (var i = 0; i < objects.length; i++) {
-        final _response =
-            await ObjectRepository.get(path: '${path}${objects[i].name}');
-        imageUrls.add(_response.rawUrl!);
-      }
+    // 尽量复用已存在的用户信息，避免进入预览时再阻塞请求一次 /me
+    if (Get.isRegistered<HomepageController>() &&
+        Get.find<HomepageController>().userInfo.value.id != null) {
+      userInfo.value = Get.find<HomepageController>().userInfo.value;
     } else {
-      imageUrls.value = objects.map((o) {
-        return CommonUtils.getDownloadLink(
-          path,
-          object: o,
-          userInfo: userInfo.value,
-        );
-      }).toList();
+      userInfo.value = await UserRepository.me();
     }
 
-    // 加入最近浏览
-    await CommonUtils.addRecent(object, path, name);
+    final currentObject = currentObjectArg ??
+        (objects.isNotEmpty ? objects[currentIndex.value] : null);
+    if (currentObject == null) return;
 
-    // 添加当前图片
-    if (imageUrls.isEmpty) imageUrls.add(object.rawUrl!);
+    imageUrls.value = List<String>.filled(objects.length, '');
+    await ensureImageUrl(currentIndex.value);
+    _warmupAround(currentIndex.value);
+
+    // 加入最近浏览
+    await CommonUtils.addRecent(currentObject, path, name);
+  }
+
+  void _jumpToCurrentPage() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (pageController.hasClients) {
+        pageController.jumpToPage(currentIndex.value);
+      }
+    });
   }
 
   /// 页面切换
   /// [index] 当前页面索引
   void onPageChanged(int index) {
     currentIndex.value = index;
+    ensureImageUrl(index);
+    _warmupAround(index);
+  }
+
+  Future<void> ensureImageUrl(int index) async {
+    if (index < 0 || index >= objects.length) return;
+    if (_loadingIndexes.contains(index)) return;
+    if (imageUrls[index].isNotEmpty) {
+      imageHeaders.value =
+          DriverHelper.getHeaders(objects[index].provider, imageUrls[index]);
+      return;
+    }
+
+    _loadingIndexes.add(index);
+    try {
+      final detail =
+          await ObjectRepository.get(path: '${path}${objects[index].name}');
+      objects[index] = detail;
+
+      final resolvedUrl = (detail.rawUrl != null && detail.rawUrl!.isNotEmpty)
+          ? detail.rawUrl!
+          : CommonUtils.getDownloadLink(
+              path,
+              object: detail,
+              userInfo: userInfo.value,
+            );
+
+      imageUrls[index] = resolvedUrl;
+      imageHeaders.value =
+          DriverHelper.getHeaders(detail.provider, resolvedUrl);
+      imageUrls.refresh();
+    } finally {
+      _loadingIndexes.remove(index);
+    }
+  }
+
+  void _warmupAround(int index) {
+    for (final target in [index - 1, index + 1]) {
+      if (target < 0 || target >= objects.length) continue;
+      ensureImageUrl(target);
+    }
   }
 
   /// 显示更多操作
-  void moreActionSheet() async {
-    final value = await showModalActionSheet(
-      context: Get.overlayContext!,
+  void moreActionSheet(Rect position) async {
+    final value = await PullDownMenuHelper.show<String>(
+      position: position,
       actions: [
-        SheetAction(label: 'pull_down_copy_link'.tr, key: 'copy'),
-        SheetAction(label: 'pull_down_save_image'.tr, key: 'save'),
+        PullDownMenuAction(title: 'pull_down_copy_link'.tr, value: 'copy'),
+        PullDownMenuAction(title: 'pull_down_save_image'.tr, value: 'save'),
       ],
-      cancelLabel: 'cancel'.tr,
     );
     if (value == null) return;
     if (value == 'save') await saveImage();

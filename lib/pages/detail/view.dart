@@ -98,7 +98,6 @@ class DetailPage extends StatelessWidget {
               EdgeInsets.symmetric(horizontal: CommonUtils.isPad ? 15 : 30.r),
           sliver: Obx(() => _buildSliverList()),
         ),
-        FooterLocator.sliver(),
       ],
     );
   }
@@ -112,10 +111,9 @@ class DetailPage extends StatelessWidget {
           controller: controller.easyRefreshController,
           header: CupertinoHeader(
               position: IndicatorPosition.locator, safeArea: false),
-          footer: CupertinoFooter(position: IndicatorPosition.locator),
           onRefresh: () async {
             await HapticFeedback.selectionClick();
-            await controller.getObjectList();
+            await controller.getObjectList(refresh: true);
             controller.easyRefreshController.finishRefresh();
             controller.easyRefreshController.resetFooter();
           },
