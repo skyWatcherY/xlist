@@ -127,6 +127,7 @@ const Map<String, String> zh_Hans = {
   'directory_root_title': '选择目标文件夹',
   'directory_empty_description': '没有更多目录啦!!!',
   'file_unsupported_description': '暂不支持打开此类文件, 请添加到下载列表\n下载完成后, 可以使用其他应用打开并预览',
+  'video_codec_unsupported_description': '当前视频编解码暂不支持播放, 已停止播放',
   'video_switch_subtitle': '切换字幕',
   'video_switch_audio': '切换音轨',
   'video_tab_introduction': '简介',

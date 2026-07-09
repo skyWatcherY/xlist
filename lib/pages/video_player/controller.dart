@@ -42,6 +42,7 @@ class VideoPlayerController extends SuperController {
   final showPlaylist = false.obs; // 是否显示播放列表
   final fijkViewKey = GlobalKey(); // 播放器 key
   final thumbnail = ''.obs; // 视频缩略图
+  final isFallbackDecoding = false.obs; // 是否正在软解回退
 
   // 自动播放
   final isAutoPlay = Get.find<PreferencesStorage>().isAutoPlay.val;
@@ -51,6 +52,8 @@ class VideoPlayerController extends SuperController {
 
   // 播放模式
   final playMode = Get.find<PreferencesStorage>().playMode;
+  final bool preferHardwareDecode =
+      Get.find<PreferencesStorage>().isHardwareDecode.val;
 
   // 获取参数
   final String path = Get.arguments['path'] ?? '';
@@ -66,14 +69,20 @@ class VideoPlayerController extends SuperController {
   final audioHandler = PlayerNotificationService.to.audioHandler;
 
   Timer? _timer;
+  Timer? _videoRenderCheckTimer;
   int _progressId = 0; // 进度表 ID
   final currentPos = Duration.zero.obs;
   StreamSubscription? _currentPosSubs;
   MediaItem? _mediaItem;
+  bool _useHardwareDecode = true;
+  bool _hasRetriedWithSoftwareDecode = false;
+  bool _hasHandledUnsupportedVideo = false;
 
   @override
   void onInit() async {
     super.onInit();
+    FijkVolume.setUIMode(FijkVolume.neverShowUI);
+    _useHardwareDecode = preferHardwareDecode;
 
     // 过滤掉非视频文件
     objects = objects.where((o) => PreviewHelper.isVideo(o.name!)).toList();
@@ -129,10 +138,7 @@ class VideoPlayerController extends SuperController {
     await updateProgress();
 
     // 初始化播放器
-    await FijkHelper.setFijkOption(player, headers: httpHeaders);
-    await player.setOption(FijkOption.playerCategory, 'seek-at-start',
-        currentPos.value.inMilliseconds);
-    await player.setDataSource(object.value.rawUrl ?? '', autoPlay: isAutoPlay);
+    await _configureCurrentSource(autoPlay: isAutoPlay);
 
     // Listener
     player.addListener(_fijkValueListener);
@@ -153,6 +159,13 @@ class VideoPlayerController extends SuperController {
   /// todo 切到后台, 播放其他 app 声音源再暂停, 再切回来, 会自动播放, 但是声音消失了
   void _fijkValueListener() async {
     FijkValue value = player.value;
+
+    if (value.videoRenderStart) {
+      _videoRenderCheckTimer?.cancel();
+      if (isFallbackDecoding.isTrue) {
+        isFallbackDecoding.value = false;
+      }
+    }
 
     // Android 有些情况下会拿不到播放时间, 特殊处理一下
     if (_mediaItem != null && _mediaItem!.duration != value.duration) {
@@ -189,6 +202,12 @@ class VideoPlayerController extends SuperController {
       }
       audioTracks.value = _audioTracks;
       timedTextTracks.value = _timedTextTracks;
+    }
+
+    if (value.audioRenderStart &&
+        !value.videoRenderStart &&
+        value.state == FijkState.started) {
+      _scheduleVideoRenderCheck();
     }
 
     // 播放完成
@@ -263,6 +282,7 @@ class VideoPlayerController extends SuperController {
     currentIndex.value = index;
     currentName.value = _object.name!;
     isAutoPaused.value = false;
+    _resetDecodeFallback();
     subtitles.clear();
     audioTracks.clear();
     timedTextTracks.clear();
@@ -285,10 +305,7 @@ class VideoPlayerController extends SuperController {
       await player.setCover(_cover?.image);
 
       // 初始化播放器
-      await FijkHelper.setFijkOption(player, headers: httpHeaders);
-      await player.setOption(FijkOption.playerCategory, 'seek-at-start',
-          currentPos.value.inMilliseconds);
-      await player.setDataSource(object.value.rawUrl!, autoPlay: true);
+      await _configureCurrentSource(autoPlay: true);
 
       // 加入最近浏览
       await CommonUtils.addRecent(object.value, path, _object.name!);
@@ -577,8 +594,10 @@ class VideoPlayerController extends SuperController {
   @override
   void onClose() {
     super.onClose();
+    FijkVolume.setUIMode(FijkVolume.alwaysShowUI);
 
     _timer?.cancel();
+    _videoRenderCheckTimer?.cancel();
     _currentPosSubs?.cancel();
     audioHandler.streamController.add(PlaybackState());
     audioHandler.streamController.close();
@@ -587,5 +606,102 @@ class VideoPlayerController extends SuperController {
 
     DownloadService.to.unbindBackgroundIsolate();
     WakelockPlus.disable();
+  }
+
+  void _resetDecodeFallback() {
+    _videoRenderCheckTimer?.cancel();
+    _hasRetriedWithSoftwareDecode = false;
+    _hasHandledUnsupportedVideo = false;
+    _useHardwareDecode = preferHardwareDecode;
+    isFallbackDecoding.value = false;
+  }
+
+  Future<void> _configureCurrentSource({
+    required bool autoPlay,
+  }) async {
+    _videoRenderCheckTimer?.cancel();
+    await FijkHelper.setFijkOption(
+      player,
+      headers: httpHeaders,
+      useHardwareDecode: _useHardwareDecode,
+    );
+    await player.setOption(
+      FijkOption.playerCategory,
+      'seek-at-start',
+      currentPos.value.inMilliseconds,
+    );
+    await player.setDataSource(object.value.rawUrl ?? '', autoPlay: autoPlay);
+    _scheduleVideoRenderCheck();
+  }
+
+  void _scheduleVideoRenderCheck() {
+    if (_hasHandledUnsupportedVideo) {
+      return;
+    }
+
+    _videoRenderCheckTimer?.cancel();
+    _videoRenderCheckTimer = Timer(const Duration(seconds: 3), () {
+      final value = player.value;
+      if (!value.audioRenderStart ||
+          value.videoRenderStart ||
+          value.state != FijkState.started) {
+        return;
+      }
+      if (_useHardwareDecode && !_hasRetriedWithSoftwareDecode) {
+        _fallbackToSoftwareDecode();
+        return;
+      }
+      _handleUnsupportedVideoPlayback();
+    });
+  }
+
+  Future<void> _fallbackToSoftwareDecode() async {
+    if (!_useHardwareDecode || _hasRetriedWithSoftwareDecode) {
+      return;
+    }
+
+    _hasRetriedWithSoftwareDecode = true;
+    _useHardwareDecode = false;
+    _videoRenderCheckTimer?.cancel();
+    isFallbackDecoding.value = true;
+
+    try {
+      final resumePos = currentPos.value;
+      await player.reset();
+      await FijkHelper.setFijkOption(
+        player,
+        headers: httpHeaders,
+        useHardwareDecode: false,
+      );
+      await player.setOption(
+        FijkOption.playerCategory,
+        'seek-at-start',
+        resumePos.inMilliseconds,
+      );
+      await player.setDataSource(object.value.rawUrl ?? '', autoPlay: true);
+      _scheduleVideoRenderCheck();
+    } catch (e) {
+      _handleUnsupportedVideoPlayback();
+    }
+  }
+
+  Future<void> _handleUnsupportedVideoPlayback() async {
+    if (_hasHandledUnsupportedVideo) {
+      return;
+    }
+
+    _hasHandledUnsupportedVideo = true;
+    _videoRenderCheckTimer?.cancel();
+    isFallbackDecoding.value = false;
+
+    try {
+      if (player.value.state == FijkState.started ||
+          player.value.state == FijkState.paused ||
+          player.value.state == FijkState.completed) {
+        await player.stop();
+      }
+    } catch (_) {}
+
+    SmartDialog.showToast('video_codec_unsupported_description'.tr);
   }
 }

@@ -11,6 +11,7 @@ class FijkHelper {
   static Future<void> setFijkOption(
     FijkPlayer player, {
     isAudioOnly = false,
+    bool? useHardwareDecode,
     Map<String, String>? headers,
   }) async {
     // Set player
@@ -30,14 +31,20 @@ class FijkHelper {
     player.setOption(FijkOption.formatCategory, 'timeout', 30 * 1000 * 1000);
     player.setOption(FijkOption.formatCategory, 'fflags', 'fastseek');
     player.setOption(FijkOption.formatCategory, 'rtsp_transport', 'tcp');
-    player.setOption(FijkOption.formatCategory, 'packet-buffering', 1);
+    player.setOption(
+      FijkOption.formatCategory,
+      'packet-buffering',
+      isAudioOnly ? 1 : 0,
+    );
 
     // AudioFocus
     await player.setOption(FijkOption.hostCategory, 'request-audio-focus', 1);
     await player.setOption(FijkOption.hostCategory, 'release-audio-focus', 1);
 
     // Set codec
-    if (!Get.find<PreferencesStorage>().isHardwareDecode.val) {
+    final enableHardwareDecode = useHardwareDecode ??
+        Get.find<PreferencesStorage>().isHardwareDecode.val;
+    if (!enableHardwareDecode) {
       player.setOption(FijkOption.playerCategory, 'mediacodec', 0);
       player.setOption(FijkOption.playerCategory, 'mediacodec-hevc', 0);
       player.setOption(FijkOption.playerCategory, 'videotoolbox', 0);

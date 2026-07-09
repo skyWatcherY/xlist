@@ -131,6 +131,8 @@ const Map<String, String> en_US = {
   'directory_empty_description': 'No more directories!!!',
   'file_unsupported_description':
       'This type of file is not supported for opening, please add it to the download list\nAfter the download is complete, you can use other applications to open and preview',
+  'video_codec_unsupported_description':
+      'This video codec is not supported by the player. Playback has been stopped',
   'video_switch_subtitle': 'Switch Subtitle',
   'video_switch_audio': 'Switch Audio',
   'video_tab_introduction': 'Introduction',
